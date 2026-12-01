@@ -156,6 +156,20 @@ Rincian:
 - **Menu:** `F` dan `G` ikut berfungsi sebagai OK dan kembali di menu, sama seperti `J` dan `K`.
 - **Uji:** `game/tests/key_bindings_test.gd` (tukar, tolak tombol menu, simpan dan muat, bawaan tanpa tombol ganda). Tombol simpanan pemain dikembalikan setelah uji.
 
+## 1 Desember 2026, versi 1.2
+
+Jeje memilih paket pengembangan untuk hari pengumpulan: suara dan musik, splash art, ikon, taunt, gamepad, tingkat kesulitan komputer, alat latihan, dan menu pengaturan. Animasi frame demi frame (kredit tidak cukup) dan pilihan bahasa ditunda.
+
+| No | Keputusan | Menutup atau mengubah | Diterapkan di |
+| --- | --- | --- | --- |
+| 28 | Musik orisinal disusun dengan kode, bukan lagu orang lain (lagu yang diusulkan Jeje berhak cipta, dan generator musik berbayar terkunci). Menu: gamelan, gong, synth. Gang Sempit: dangdut koplo elektronik bernuansa kondangan prasmanan. Menu PENGATURAN: volume musik, volume efek, layar penuh, kesulitan komputer, tersimpan di `user://pengaturan.cfg` | Musik di audio-list.md (komposer) untuk 2 lagu ini | `tools/make_music.py`, `game/audio/`, `game/scripts/settings.gd`, `game/scripts/sfx.gd`, `game/scripts/menu.gd` |
+| 29 | Kesulitan komputer: MUDAH sering ragu dan jarang menahan, SEDANG seperti sebelumnya, SULIT lebih sering menahan, menghindar dari ultimate, dan menyambung kombo | Lawan komputer satu tingkat | `game/scripts/cpu_player.gd` |
+| 30 | Alat latihan: riwayat input P1 dan kotak frame data serangan terakhir (mulai, aktif, pulih, damage, untung saat kena dan ditahan). Daftar jurus dibuka dengan F7 di mode mana pun | Belum ada | `game/scripts/hud.gd`, `game/scripts/main.gd` |
+| 31 | Gamepad: pemain 1 gamepad pertama, pemain 2 gamepad kedua. D-pad atau stik kiri gerak, X Y pukul, A B tendang, LB atau LT tahan, RB skill, RT ultimate. Menu bisa dengan D-pad, A pilih, B kembali, Start jeda. Tombol gamepad tetap, yang bisa diubah hanya keyboard | Hanya keyboard | `game/scripts/key_bindings.gd`, `game/scripts/main.gd` |
+| 32 | Taunt dibuat di rig dan diputar di layar pilih sebagai pratinjau (GDD 5.2). Splash art gambar terpisah tidak dibuat: perannya di layar pilih diganti pratinjau taunt beranimasi. Ikon grid 64 x 64 dipotong dari gambar dasar tanpa perbesaran | Splash dan ikon SpriteCook (keputusan 8) | `game/tools/rig_poses.gd`, `tools/make_icons.py`, `game/scripts/menu.gd` |
+
+Uji: `game/tests/sim_test.gd` 132 lolos, `game/tests/key_bindings_test.gd` 7 lolos. Ikon lolos `tools/validate_sprite.py`. Musik diperiksa angkanya (tidak pecah, tidak ada bagian sunyi, sambungan ulang mulus) karena tidak bisa didengar saat dibuat; Jeje perlu mendengarkannya.
+
 ## Hasil 11 November 2026
 
 ### Kredit SpriteCook

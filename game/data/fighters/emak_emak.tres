@@ -10,12 +10,14 @@
 [ext_resource type="Resource" path="res://data/attacks/emak_emak_hk.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/emak_emak_skill.tres" id="6"]
 [ext_resource type="Resource" path="res://data/attacks/emak_emak_ultimate.tres" id="7"]
+[ext_resource type="Texture2D" path="res://characters/emak-emak/icon.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 rig_scene = ExtResource("rig")
 vehicle_texture = ExtResource("vehicle")
 portrait = ExtResource("base")
+icon = ExtResource("icon")
 id = &"emak-emak"
 display_name = "EMAK-EMAK"
 color = Color(0.702, 0.3725, 0.5333, 1)

@@ -158,6 +158,16 @@ static func _emak() -> Dictionary:
 			[0.1, {"torso": -12, "head": 10, "hip": [-3, 0], "af": [66, 118], "ab": [44, 112], "prop": 186,
 				"lf": [24, 12], "lb": [-24, -20]}],
 		]},
+		# Taunt (GDD bagian 8 no. 19, pratinjau di layar pilih): tangan di pinggang, sapu
+		# ditunjukkan ke lawan lalu diketuk ke lantai, kepala menggeleng sinis.
+		"taunt": {"length": 1.2, "loop": true, "keys": [
+			[0.0, {"torso": 4, "head": 6, "af": [56, 100], "prop": 178, "ab": [-48, 58]}],
+			[0.3, {"torso": -6, "head": -10, "hip": [2, 0], "af": [96, 96], "prop": 112, "ab": [-52, 54], "lf": [22, -6]}],
+			[0.45, {"torso": -4, "head": 10, "hip": [2, 0], "af": [100, 100], "prop": 104, "ab": [-52, 54], "lf": [22, -6]}],
+			[0.6, {"torso": -6, "head": -10, "hip": [2, 0], "af": [96, 96], "prop": 112, "ab": [-52, 54], "lf": [22, -6]}],
+			[0.9, {"torso": 10, "head": 4, "af": [44, 80], "prop": 190, "ab": [-48, 58]}],
+			[1.2, {"torso": 4, "head": 6, "af": [56, 100], "prop": 178, "ab": [-48, 58]}],
+		]},
 		"win": {"length": 0.8, "loop": true, "keys": [
 			[0.0, {"torso": -6, "head": -6, "af": [156, 174], "prop": 182, "ab": [-50, -112]}],
 			[0.4, {"torso": -10, "head": -10, "af": [164, 182], "prop": 176, "ab": [-56, -118], "lf": [26, -14], "lb": [-4, -30]}],
@@ -241,6 +251,14 @@ static func _ojol() -> Dictionary:
 		"block": {"length": 0.1, "loop": false, "keys": [
 			[0.0, {"af": [62, 144], "ab": [46, 134]}],
 			[0.1, {"torso": -8, "head": 12, "hip": [-3, 0], "af": [76, 160], "ab": [66, 154], "prop": 0, "lf": [30, 8], "lb": [-24, -32]}],
+		]},
+		# Taunt: helm diangkat naik turun, tangan belakang memanggil lawan, badan memantul.
+		"taunt": {"length": 1.0, "loop": true, "keys": [
+			[0.0, {"torso": -2, "head": -6, "af": [70, 140], "prop": 40, "ab": [70, 150]}],
+			[0.25, {"torso": 2, "head": -2, "hip": [0, 2], "af": [96, 170], "prop": 80, "ab": [70, 100], "lf": [30, -8]}],
+			[0.5, {"torso": -2, "head": -6, "af": [70, 140], "prop": 40, "ab": [70, 150]}],
+			[0.75, {"torso": 2, "head": -2, "hip": [0, 2], "af": [96, 170], "prop": 80, "ab": [70, 100], "lf": [30, -8]}],
+			[1.0, {"torso": -2, "head": -6, "af": [70, 140], "prop": 40, "ab": [70, 150]}],
 		]},
 		"win": {"length": 0.8, "loop": true, "keys": [
 			[0.0, {"torso": -6, "head": -8, "af": [162, 178], "prop": 150, "ab": [-24, -64]}],

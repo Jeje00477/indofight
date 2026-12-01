@@ -47,7 +47,8 @@ func handle_key(key: InputEventKey) -> bool:
 	var rows := KeyBindings.ACTIONS.size() + 1
 	if waiting:
 		waiting = false
-		if key.keycode == KEY_ESCAPE:
+		# Esc membatalkan; tombol gamepad (tanpa kode keyboard) tidak bisa dipasang di sini.
+		if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_NONE:
 			return false
 		if not KeyBindings.assign(col, row, key.physical_keycode):
 			_say("Tombol itu dipakai menu, pilih tombol lain")
@@ -96,7 +97,7 @@ func _draw() -> void:
 	var actions := KeyBindings.ACTIONS.size()
 	var row_h := 14.0
 	var pw := 352.0
-	var ph := 44.0 + (actions + 1) * row_h + 40.0
+	var ph := 44.0 + (actions + 1) * row_h + 52.0
 	var panel := Rect2(roundf((w - pw) * 0.5), roundf((h - ph) * 0.5), pw, ph)
 	draw_rect(panel.grow(2), C_EDGE)
 	draw_rect(panel.grow(1), C_FRAME)
@@ -134,7 +135,7 @@ func _draw() -> void:
 				draw_rect(Rect2(cap_x - 30, y - 11, 60, 15), C_PICK, false, 1.0)
 			_key(Vector2(cap_x, y), KeyBindings.label(KeyBindings.keys[c][r]), C_GOLD)
 
-	var foot := panel.end.y - 26
+	var foot := panel.end.y - 38
 	draw_rect(Rect2(panel.position.x + 12, foot - 10, pw - 24, 1), Color(C_EDGE, 0.6))
 	var hint := "Tekan tombol baru untuk %s %s  (Esc batal)" % [KeyBindings.LABELS[row], "P%d" % (col + 1)] \
 			if waiting and row < actions else "Atas/Bawah pilih   Kiri/Kanan pemain   Enter ubah"
@@ -143,6 +144,9 @@ func _draw() -> void:
 	draw_string(_font, Vector2(panel.position.x, foot), hint, HORIZONTAL_ALIGNMENT_CENTER, pw, UiFont.SMALL, C_TEXT)
 	draw_string(_font, Vector2(panel.position.x, foot + 14),
 			"Ketuk arah 2x: dash   F1 hitbox   F2 mode P2   F5 ulang   F11 layar penuh",
+			HORIZONTAL_ALIGNMENT_CENTER, pw, UiFont.SMALL, C_DIM)
+	draw_string(_font, Vector2(panel.position.x, foot + 27),
+			"Gamepad: D-pad/stik gerak, X Y pukul, A B tendang, LB tahan, RB skill, RT ultimate",
 			HORIZONTAL_ALIGNMENT_CENTER, pw, UiFont.SMALL, C_DIM)
 	var close := Rect2(panel.end.x - 62, panel.position.y + 6, 56, 14)
 	draw_rect(close, Color(C_GOLD, 0.9 if _frame % 50 < 34 else 0.55))

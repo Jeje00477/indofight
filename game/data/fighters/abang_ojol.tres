@@ -10,12 +10,14 @@
 [ext_resource type="Resource" path="res://data/attacks/abang_ojol_hk.tres" id="5"]
 [ext_resource type="Resource" path="res://data/attacks/abang_ojol_skill.tres" id="6"]
 [ext_resource type="Resource" path="res://data/attacks/abang_ojol_ultimate.tres" id="7"]
+[ext_resource type="Texture2D" path="res://characters/abang-ojol/icon.png" id="icon"]
 
 [resource]
 script = ExtResource("1")
 rig_scene = ExtResource("rig")
 vehicle_texture = ExtResource("vehicle")
 portrait = ExtResource("base")
+icon = ExtResource("icon")
 id = &"abang-ojol"
 display_name = "ABANG OJOL"
 color = Color(0.1333, 0.5922, 0.1412, 1)
