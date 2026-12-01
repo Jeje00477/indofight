@@ -517,6 +517,8 @@ func _update_projectiles() -> void:
 			if pr["traveled"] >= pd.max_distance * FP or out:
 				if pd.returns:
 					pr["returning"] = true
+					# Bumerang boleh kena sekali lagi saat kembali (docs/decisions.md no. 33).
+					pr["hit_done"] = false
 				else:
 					dead = true
 		if dead:

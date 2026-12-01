@@ -264,7 +264,8 @@ func _test_skill_projectile() -> void:
 	check(att.attack_id != &"skill", "tidak bisa dipakai selama cooldown")
 	step(sim, 200)
 	eq(sim.projectiles.size(), 0, "bumerang kembali dan hilang")
-	eq(vic.health, vic.data.max_health - sk.damage, "tidak kena dua kali")
+	check(vic.health < vic.data.max_health - sk.damage, "kena lagi saat bumerang kembali")
+	check(vic.health >= vic.data.max_health - 2 * sk.damage, "paling banyak dua kali: berangkat dan kembali")
 	eq(att.skill_cd, 0, "cooldown habis")
 	# Lawan menghindar dengan jongkok, lalu kena saat bumerang kembali (GDD 6.4).
 	sim = new_sim(EMAK, OJOL, 120)
