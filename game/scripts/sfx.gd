@@ -9,6 +9,8 @@ var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _noise := PackedFloat32Array()
+var _music: AudioStreamPlayer
+var _music_track: StringName = &""
 
 
 func _ready() -> void:
@@ -20,6 +22,7 @@ func _ready() -> void:
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -8.0
+		p.bus = &"Efek"
 		add_child(p)
 		_players.append(p)
 
@@ -43,6 +46,25 @@ func _ready() -> void:
 	_streams[&"fight"] = _make(0.35, func(t, i): return sin(TAU * 660.0 * t) * exp(-t * 7.0) * 0.4 + sin(TAU * 990.0 * t) * exp(-t * 7.0) * 0.2)
 	_streams[&"time_up"] = _make(0.5, func(t, i): return sin(TAU * 330.0 * t) * exp(-t * 4.0) * 0.4)
 	_streams[&"match_end"] = _make(0.5, func(t, i): return sin(TAU * (520.0 if t < 0.2 else 780.0) * t) * exp(-fmod(t, 0.2) * 6.0) * 0.35)
+	_music = AudioStreamPlayer.new()
+	_music.bus = &"Musik"
+	_music.volume_db = -4.0
+	# Lagu disusun pas sejumlah birama (tools/make_music.py), jadi cukup diputar ulang.
+	_music.finished.connect(_music.play)
+	add_child(_music)
+
+
+## Putar lagu res://audio/indofight_bgm_<track>.wav. Lagu yang sama tidak diulang dari awal.
+func music(track: StringName) -> void:
+	if track == _music_track:
+		return
+	_music_track = track
+	var path := "res://audio/indofight_bgm_%s.wav" % track
+	if not ResourceLoader.exists(path):
+		_music.stop()
+		return
+	_music.stream = load(path)
+	_music.play()
 
 
 func play(event: StringName) -> void:

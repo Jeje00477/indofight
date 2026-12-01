@@ -6,6 +6,14 @@ extends Control
 const FightSim := preload("res://scripts/sim/fight_sim.gd")
 const FighterState := preload("res://scripts/sim/fighter_state.gd")
 const UiFont := preload("res://scripts/ui_font.gd")
+const KeyBindings := preload("res://scripts/key_bindings.gd")
+
+## Riwayat input di latihan: arah dan tombol per bit simulasi (InputReader.SUFFIXES).
+const DIR_TEXT := ["<", ">", "^", "v"]
+const BUTTON_TEXT := ["LP", "HP", "LK", "HK", "TAHAN", "SKILL", "ULT"]
+## Daftar jurus: slot serangan dan nomor aksinya di KeyBindings.ACTIONS.
+const MOVES := [[&"lp", 4], [&"hp", 5], [&"lk", 6], [&"hk", 7], [&"skill", 9], [&"ultimate", 10]]
+const INPUT_ROWS := 10
 
 const C_FRAME := Color("14151c")
 const C_EDGE := Color("8a8f9c")
@@ -36,6 +44,12 @@ var mode_label := ""
 var paused := false
 ## Menu hasil sedang tampil, jadi teks pemenang digeser ke atas.
 var result_menu := false
+## Daftar jurus terbuka (F7).
+var show_moves := false
+## Riwayat input P1, terbaru di depan: [bitmask, lama ditekan dalam frame].
+var _inputs: Array = []
+## Serangan terakhir P1, untuk kotak frame data di latihan.
+var _last_attack: AttackData
 
 var _font: Font
 ## Health yang ditampilkan lapisan "hilang perlahan" (GDD 5.3).
@@ -66,6 +80,8 @@ func _process(_delta: float) -> void:
 
 
 func reset() -> void:
+	_inputs.clear()
+	_last_attack = null
 	_trail = [1.0, 1.0]
 	_trail_hold = [0, 0]
 	_last_ratio = [1.0, 1.0]
@@ -99,6 +115,80 @@ func _spawn_shards(i: int, from_ratio: float, to_ratio: float) -> void:
 		var r1 := float((_shard_seed >> 8) % 100) / 100.0
 		var r2 := float((_shard_seed >> 16) % 100) / 100.0
 		_shards.append([lerpf(x0, x1, r1), HEALTH_Y + r2 * BAR_H, (r1 - 0.5) * 2.4, -0.6 - r2 * 1.4, 0])
+
+
+
+## Catat input P1 satu tick. Dipanggil main.gd tiap tick simulasi.
+func log_input(bits: int) -> void:
+	if not _inputs.is_empty() and _inputs[0][0] == bits:
+		_inputs[0][1] += 1
+		return
+	_inputs.push_front([bits, 1])
+	if _inputs.size() > INPUT_ROWS:
+		_inputs.pop_back()
+
+
+func _input_text(bits: int) -> String:
+	var dir := ""
+	for b in 4:
+		if bits & (1 << b):
+			dir += DIR_TEXT[b]
+	var parts: Array = [dir] if dir != "" else []
+	for b in BUTTON_TEXT.size():
+		if bits & (1 << (b + 4)):
+			parts.append(BUTTON_TEXT[b])
+	return " ".join(parts) if not parts.is_empty() else "-"
+
+
+## Alat latihan: riwayat input di kiri, frame data serangan terakhir di kanan.
+func _draw_training(w: int) -> void:
+	# Di bawah tulisan ULTIMATE SIAP dan nama skill.
+	var top := 74.0
+	draw_rect(Rect2(6, top, 78, 14 + INPUT_ROWS * 10), Color(0, 0, 0, 0.45))
+	_text(Vector2(10, top + 10), "INPUT P1", UiFont.SMALL, C_GOLD)
+	for k in _inputs.size():
+		var y := top + 21 + k * 10
+		var c := Color(C_TEXT, 1.0 - k * 0.06)
+		_text(Vector2(10, y), _input_text(_inputs[k][0]), UiFont.SMALL, c)
+		_text(Vector2(10, y), "%d" % mini(_inputs[k][1], 99), UiFont.SMALL, Color(C_DIM, c.a), HORIZONTAL_ALIGNMENT_RIGHT, 70)
+	if _last_attack == null:
+		return
+	var a := _last_attack
+	var x := w - 150.0
+	draw_rect(Rect2(x, top, 144, 66), Color(0, 0, 0, 0.45))
+	_text(Vector2(x + 4, top + 10), "FRAME DATA", UiFont.SMALL, C_GOLD)
+	_text(Vector2(x + 4, top + 22), a.display_name, UiFont.SMALL, C_TEXT)
+	_text(Vector2(x + 4, top + 34), "Mulai %d  Aktif %d  Pulih %d" % [a.startup, a.active, a.recovery], UiFont.SMALL, C_TEXT)
+	_text(Vector2(x + 4, top + 46), "Damage %d%s" % [a.damage, (" x%d" % a.hit_count) if a.hit_count > 1 else ""],
+			UiFont.SMALL, C_TEXT)
+	var on_hit := a.advantage_on_hit()
+	var on_block := a.advantage_on_block()
+	_text(Vector2(x + 4, top + 58), "Kena %+d   Tahan %+d" % [on_hit, on_block], UiFont.SMALL,
+			C_READY if on_block >= 0 else (C_GOLD if on_hit >= 0 else C_RED))
+
+
+## Daftar jurus P1 dengan tombolnya sekarang dan angka pentingnya.
+func _draw_moves(w: int, h: int) -> void:
+	var d: FighterData = sim.fighters[0].data
+	var pw := 330.0
+	var ph := 40.0 + MOVES.size() * 13.0 + 18.0
+	var r := Rect2(roundf((w - pw) * 0.5), roundf((h - ph) * 0.5), pw, ph)
+	draw_rect(r.grow(2), C_EDGE)
+	draw_rect(r, Color(C_FRAME, 0.95))
+	_text(Vector2(r.position.x, r.position.y + 15), "DAFTAR JURUS " + d.display_name, UiFont.NORMAL, C_GOLD,
+			HORIZONTAL_ALIGNMENT_CENTER, pw)
+	var y := r.position.y + 30
+	_text(Vector2(r.position.x + 8, y), "Tombol   Jurus", UiFont.SMALL, C_DIM)
+	_text(Vector2(r.position.x, y), "Dmg  Mulai  Kena  Tahan", UiFont.SMALL, C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, pw - 8)
+	for m in MOVES:
+		y += 13
+		var a := d.get_attack(m[0])
+		_text(Vector2(r.position.x + 8, y), KeyBindings.label(KeyBindings.keys[0][m[1]]), UiFont.SMALL, C_GOLD)
+		_text(Vector2(r.position.x + 50, y), a.display_name, UiFont.SMALL, C_TEXT)
+		_text(Vector2(r.position.x, y), "%3d   %2d   %+3d   %+3d" % [a.damage, a.startup, a.advantage_on_hit(),
+				a.advantage_on_block()], UiFont.SMALL, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, pw - 8)
+	_text(Vector2(r.position.x, r.end.y - 6), "Ketuk arah 2x: dash   F7 tutup", UiFont.SMALL, C_DIM,
+			HORIZONTAL_ALIGNMENT_CENTER, pw)
 
 
 func _physics_process(_delta: float) -> void:
@@ -140,6 +230,8 @@ func _physics_process(_delta: float) -> void:
 		if full and not _ult_full[i]:
 			_ult_age[i] = 0
 		_ult_full[i] = full
+		if i == 0 and p.st == FighterState.St.ATTACK and p.st_frame <= 1:
+			_last_attack = p.attack()
 		# Nama skill tampil saat skill mulai (docs/decisions.md no. 24).
 		_skill_age[i] += 1
 		if p.attack_id == &"skill" and p.st_frame <= 1:
@@ -193,7 +285,11 @@ func _draw() -> void:
 	for s in _shards:
 		draw_rect(Rect2(roundf(s[0]) - 1, roundf(s[1]) - 1, 3, 3), Color(C_LOST, 1.0 - s[4] / 26.0))
 	_draw_center_text(w, h)
-	var hint := "Esc: jeda dan kontrol"
+	if sim.training:
+		_draw_training(w)
+	if show_moves:
+		_draw_moves(w, h)
+	var hint := "Esc: jeda dan kontrol   F7 daftar jurus"
 	if paused:
 		hint = "JEDA FRAME   F4 lanjut   F6 maju 1 frame"
 	_text(Vector2(0, h - 5), "%s     %s     P2: %s" % [mode_label, hint, p2_mode_label], UiFont.SMALL,

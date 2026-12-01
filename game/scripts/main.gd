@@ -8,6 +8,7 @@ const FightSim := preload("res://scripts/sim/fight_sim.gd")
 const InputReader := preload("res://scripts/input_reader.gd")
 const CpuPlayer := preload("res://scripts/cpu_player.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
+const Settings := preload("res://scripts/settings.gd")
 
 enum Screen { SPLASH, TITLE, SELECT, VERSUS, FIGHT }
 enum Mode { VS_CPU, VS_LOCAL, TRAINING }
@@ -15,8 +16,8 @@ enum P2Mode { CPU, DUMMY, DUMMY_BLOCK, PLAYER }
 
 const P2_LABELS := ["komputer", "diam", "selalu block", "pemain 2"]
 const MODE_LABELS := ["LAWAN KOMPUTER", "2 PEMAIN", "LATIHAN"]
-const TITLE_OPTIONS := ["LAWAN KOMPUTER", "2 PEMAIN", "LATIHAN", "KONTROL", "KELUAR"]
-const PAUSE_OPTIONS := ["LANJUT", "KONTROL", "ULANG PERTANDINGAN", "GANTI PETARUNG", "MENU UTAMA"]
+const TITLE_OPTIONS := ["LAWAN KOMPUTER", "2 PEMAIN", "LATIHAN", "KONTROL", "PENGATURAN", "KELUAR"]
+const PAUSE_OPTIONS := ["LANJUT", "KONTROL", "PENGATURAN", "ULANG PERTANDINGAN", "GANTI PETARUNG", "MENU UTAMA"]
 const RESULT_OPTIONS := ["MAIN LAGI", "GANTI PETARUNG", "MENU UTAMA"]
 
 ## Petarung yang bisa dipilih. Vertical slice: dua karakter (production/vertical-slice.md).
@@ -63,6 +64,9 @@ var game_paused := false
 var frame_paused := false
 ## Daftar kontrol sedang terbuka. Pertarungan berhenti sampai ditutup dengan tombol apa saja.
 var controls_open := false
+## Menu pengaturan terbuka, dan baris yang dipilih di dalamnya.
+var settings_open := false
+var settings_row := 0
 
 var _step_once := false
 var _cpu := CpuPlayer.new(777)
@@ -75,6 +79,8 @@ var _frames := 0
 #   --pause-at=N       buka menu jeda di tick N
 #   --boxes            kotak hitbox tampil sejak awal
 #   --help-panel       daftar kontrol terbuka sejak awal
+#   --settings         menu pengaturan terbuka sejak awal
+#   --moves            daftar jurus terbuka sejak awal
 #   --no-help          daftar kontrol tidak dibuka otomatis di latihan
 #   --speed=N          N tick simulasi per frame gambar
 #   --shot=FILE.png    simpan tangkapan layar lalu keluar
@@ -119,6 +125,7 @@ func _ready() -> void:
 	backdrop.setup(stage, roster)
 	_parse_args()
 	_fit_window()
+	Settings.load_saved(get_window())
 	if _demo:
 		_start_fight()
 	else:
@@ -151,6 +158,10 @@ func _parse_args() -> void:
 			_demo = true
 		elif arg == "--boxes":
 			view_front.show_boxes = true
+		elif arg == "--settings":
+			settings_open = true
+		elif arg == "--moves":
+			hud.show_moves = true
 		elif arg == "--help-panel":
 			controls_open = true
 		elif arg == "--no-help":
@@ -217,6 +228,7 @@ func _start_fight() -> void:
 		Mode.TRAINING:
 			p2_mode = P2Mode.DUMMY
 	_cpu = CpuPlayer.new(777 + _frames)
+	_cpu.level = Settings.cpu_level
 	hud.reset()
 	_slowmo = 0
 	# Pertama kali masuk latihan, daftar kontrol dibuka dulu. Tombol apa saja menutupnya.
@@ -254,6 +266,7 @@ func _sync() -> void:
 	view_front.visible = not in_menu
 	fighters.visible = not in_menu
 	controls.visible = controls_open
+	sfx.music(&"menu" if screen != Screen.FIGHT else stage.id)
 	hud.visible = screen == Screen.FIGHT
 	hud.p2_mode_label = P2_LABELS[p2_mode]
 	hud.mode_label = MODE_LABELS[mode]
@@ -277,6 +290,9 @@ func _choose(option: String) -> void:
 			_go(Screen.SELECT)
 		"KONTROL":
 			controls_open = true
+		"PENGATURAN":
+			settings_open = true
+			settings_row = 0
 		"KELUAR":
 			get_tree().quit()
 		"LANJUT":
@@ -318,9 +334,46 @@ func _nav_of(keycode: int) -> StringName:
 	return &""
 
 
+func _settings_key(nav: StringName) -> void:
+	var rows: int = Settings.ROWS.size()
+	match nav:
+		&"up":
+			settings_row = posmod(settings_row - 1, rows)
+		&"down":
+			settings_row = posmod(settings_row + 1, rows)
+		&"left", &"right":
+			Settings.step(settings_row, -1 if nav == &"left" else 1, get_window())
+			_cpu.level = Settings.cpu_level
+		&"back", &"ok":
+			settings_open = false
+			sfx.play(&"block")
+			return
+	sfx.play(&"catch")
+
+
 func _move_cursor(count: int, delta: int) -> void:
 	cursor = posmod(cursor + delta, count)
 	sfx.play(&"catch")
+
+
+## Gamepad di menu: D-pad bergerak, A pilih, B kembali, Start jeda. Diteruskan sebagai tombol
+## keyboard yang sama, supaya alur menu cukup satu.
+const PAD_KEYS := {JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN, JOY_BUTTON_DPAD_LEFT: KEY_LEFT,
+	JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT, JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_BACKSPACE, JOY_BUTTON_START: KEY_ESCAPE}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var pad := event as InputEventJoypadButton
+	if pad == null or not pad.pressed or not PAD_KEYS.has(pad.button_index):
+		return
+	# Saat bertarung tanpa menu terbuka, tombol gamepad untuk menyerang, bukan menu.
+	if screen == Screen.FIGHT and overlay() == &"" and not controls_open and not settings_open \
+			and pad.button_index != JOY_BUTTON_START:
+		return
+	var key := InputEventKey.new()
+	key.keycode = PAD_KEYS[pad.button_index]
+	key.pressed = true
+	_unhandled_key_input(key)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -329,7 +382,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_F11:
 		var win := get_window()
-		win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		Settings.step(2, 0, win)
+		return
+	if settings_open:
+		_settings_key(_nav_of(key.keycode))
+		_sync()
 		return
 	if controls_open:
 		if controls.handle_key(key):
@@ -404,6 +461,8 @@ func _fight_key(keycode: int, nav: StringName) -> void:
 			frame_paused = not frame_paused
 		KEY_F5:
 			_reset_match()
+		KEY_F7:
+			hud.show_moves = not hud.show_moves
 		KEY_F6:
 			frame_paused = true
 			_step_once = true
@@ -426,7 +485,7 @@ func _physics_process(_delta: float) -> void:
 		sfx.play(&"hit_heavy")
 	if screen == Screen.VERSUS and screen_frame >= VERSUS_FRAMES:
 		_start_fight()
-	if screen != Screen.FIGHT or game_paused or controls_open:
+	if screen != Screen.FIGHT or game_paused or controls_open or settings_open:
 		return
 	if frame_paused and not _step_once:
 		return
@@ -483,6 +542,7 @@ func _tick() -> void:
 			in1 |= FightSim.IN_ULT
 		else:
 			in2 |= FightSim.IN_ULT
+	hud.log_input(in1)
 	sim.tick([in1, in2])
 	for e in sim.events:
 		sfx.play(e)

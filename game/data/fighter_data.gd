@@ -9,6 +9,8 @@ extends Resource
 @export var accent: Color = Color.GRAY
 ## Gambar dasar 160 x 160 (kaki di baris 150, tengah di kolom 80) untuk layar pilih dan versus.
 @export var portrait: Texture2D
+## Ikon grid 64 x 64 di layar pilih (tools/make_icons.py).
+@export var icon: Texture2D
 ## Scene rig Skeleton2D hasil tools/build_rigs.gd.
 @export var rig_scene: PackedScene
 ## Warna pengali rig. Dipakai untuk membedakan P2 bila kedua pemain memilih petarung yang sama.

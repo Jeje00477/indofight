@@ -28,6 +28,11 @@ func _initialize() -> void:
 		for code in KeyBindings.keys[p]:
 			used[code] = true
 	failed += _check(used.size() == 22, "bawaan tanpa tombol ganda")
+	var pad_ok := false
+	for ev in InputMap.action_get_events(&"p2_lp"):
+		if ev is InputEventJoypadButton and ev.device == 1 and ev.button_index == JOY_BUTTON_X:
+			pad_ok = true
+	failed += _check(pad_ok, "pukul ringan P2 juga di tombol X gamepad kedua")
 
 	KeyBindings.keys = before
 	KeyBindings.save()

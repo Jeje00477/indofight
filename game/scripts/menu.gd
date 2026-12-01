@@ -24,6 +24,9 @@ const VS_SLANT := 36.0
 ## Latar dan rig layar versus, hanya ada selama layar itu tampil.
 var _vs_back: Node2D
 var _vs_rigs: Array = []
+## Rig pratinjau di layar pilih: [rig, data] tiap sisi.
+var _pick_rigs: Array = [null, null]
+var _pick_data: Array = [null, null]
 
 
 func _ready() -> void:
@@ -33,6 +36,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if main != null:
 		_update_versus()
+		_update_select()
 	queue_redraw()
 
 
@@ -63,9 +67,11 @@ func _figure(r: Rect2, data: FighterData, facing: int) -> void:
 	draw_rect(Rect2(r.position.x - 1, r.position.y, r.size.x + 2, roundf(r.size.y * 0.2)), data.accent)
 
 
-## Potongan kepala dari gambar dasar, untuk ikon grid.
+## Ikon grid: ikon 64 x 64 bila ada, kalau tidak potongan kepala dari gambar dasar.
 func _face(r: Rect2, data: FighterData) -> void:
-	if data.portrait != null:
+	if data.icon != null:
+		draw_texture(data.icon, r.get_center() - data.icon.get_size() * 0.5)
+	elif data.portrait != null:
 		draw_texture_rect_region(data.portrait, Rect2(r.position.x + 7, r.position.y + 6, 34, 36), Rect2(63, 46, 34, 36))
 	else:
 		draw_rect(r.grow(-10), data.color)
@@ -98,6 +104,8 @@ func _draw() -> void:
 			_draw_versus(w, h)
 		main.Screen.FIGHT:
 			_draw_overlay(w, h)
+	if main.settings_open:
+		_draw_settings(w, h)
 
 
 ## Logo huruf demi huruf: tiap huruf jatuh masuk bergiliran, lalu kilau berjalan melintas.
@@ -144,6 +152,7 @@ const TITLE_NOTES := {
 	"2 PEMAIN": "Dua pemain di satu keyboard",
 	"LATIHAN": "Berlatih jurus: health dan ultimate selalu terisi",
 	"KONTROL": "Lihat dan ubah tombol",
+	"PENGATURAN": "Volume, layar penuh, kesulitan komputer",
 	"KELUAR": "Tutup game",
 }
 
@@ -184,7 +193,8 @@ func _draw_select(w: float, h: float) -> void:
 		if active or decided:
 			var bob := 0.0 if decided else roundf(sin(main.screen_frame * 0.12) * 2.0)
 			body.position.y += bob
-			_figure(body, data, 1 if side == 0 else -1)
+			if _pick_rigs[side] == null:
+				_figure(body, data, 1 if side == 0 else -1)
 			_text(Vector2(px - 70, 202), data.display_name, 16, colors[side], HORIZONTAL_ALIGNMENT_CENTER, 140)
 			_text(Vector2(px - 70, 218), "health %d   jalan %d" % [data.max_health, data.walk_forward_speed], UiFont.SMALL,
 					C_DIM, HORIZONTAL_ALIGNMENT_CENTER, 140)
@@ -194,12 +204,12 @@ func _draw_select(w: float, h: float) -> void:
 		_text(Vector2(px - 70, 57), "P%d" % (side + 1), UiFont.NORMAL, colors[side], HORIZONTAL_ALIGNMENT_CENTER, 140)
 	# Grid ikon di tengah.
 	var n: int = main.roster.size()
-	var cell := 48.0
+	var cell := 66.0
 	var gap := 10.0
 	var gx := w * 0.5 - (n * cell + (n - 1) * gap) * 0.5
 	for i in n:
 		var d: FighterData = main.roster[i]
-		var r := Rect2(gx + i * (cell + gap), 96, cell, cell)
+		var r := Rect2(gx + i * (cell + gap), 84, cell, cell)
 		_panel(r)
 		_face(r, d)
 		for side in 2:
@@ -334,6 +344,31 @@ func _draw_versus_back() -> void:
 		c.draw_rect(Rect2(center.x - 44, h - 60, 88, 3), Color(d.color.lightened(0.5), 0.35))
 
 
+## Rig pratinjau di layar pilih: petarung yang sedang dipilih atau sudah dipilih memainkan taunt.
+func _update_select() -> void:
+	var on: bool = main.screen == main.Screen.SELECT
+	for side in 2:
+		var data: FighterData = main.roster[main.picks[side]] if on and side <= main.picking else null
+		if data != null and data.rig_scene == null:
+			data = null
+		if data != _pick_data[side]:
+			if _pick_rigs[side] != null:
+				_pick_rigs[side].queue_free()
+				_pick_rigs[side] = null
+			_pick_data[side] = data
+			if data != null:
+				var rig: Node2D = data.rig_scene.instantiate()
+				rig.modulate = Color(0.62, 0.66, 0.9) if side == 1 and main.picks[0] == main.picks[1] else data.tint
+				add_child(rig)
+				_pick_rigs[side] = rig
+		var r: Node2D = _pick_rigs[side]
+		if r != null:
+			var px := 58.0 if side == 0 else size.x - 58.0
+			r.position = Vector2(px, 182)
+			var anim := &"taunt" if side == main.picking else &"idle"
+			r.pose(anim, main.screen_frame / 60.0, 1 if side == 0 else -1, false, 6)
+
+
 ## Geseran masuk kedua sisi: besar di awal, nol saat VS dibanting.
 func _vs_offset(t: int, w: float) -> float:
 	return roundf(w * 0.6 * pow(1.0 - clampf(t / float(main.VS_SLAM), 0.0, 1.0), 2.0))
@@ -384,6 +419,34 @@ func _update_versus() -> void:
 	# Guncangan singkat saat VS dibanting.
 	var shake := 0.0 if t < slam or t >= slam + 10 else (slam + 10 - t) / 3.0
 	position = Vector2(roundf(sin(t * 2.7) * shake), roundf(cos(t * 3.9) * shake * 0.6))
+
+
+## Menu pengaturan, di atas layar mana pun (scripts/settings.gd).
+func _draw_settings(w: float, h: float) -> void:
+	var Settings = main.Settings
+	draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.02, 0.05, 0.72))
+	var rows: Array = Settings.ROWS
+	var pw := 280.0
+	var ph := 44.0 + rows.size() * 20.0 + 26.0
+	var r := Rect2(roundf((w - pw) * 0.5), roundf((h - ph) * 0.5), pw, ph)
+	_panel(r)
+	_text(Vector2(r.position.x, r.position.y + 20), "PENGATURAN", UiFont.MEDIUM, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, pw)
+	for i in rows.size():
+		var y := r.position.y + 46 + i * 20
+		var picked: bool = i == main.settings_row
+		if picked:
+			draw_rect(Rect2(r.position.x + 6, y - 13, pw - 12, 18), Color(C_BLUE, 0.16))
+		_text(Vector2(r.position.x + 14, y), rows[i], UiFont.NORMAL, C_TEXT if picked else C_DIM)
+		var value: String = Settings.value_text(i)
+		if i < 2:
+			# Batang volume 10 kotak.
+			var v: int = Settings.music if i == 0 else Settings.sfx
+			for k in 10:
+				draw_rect(Rect2(r.position.x + 150 + k * 9, y - 9, 7, 9), C_GOLD if k < v else Color(C_EDGE, 0.4))
+		var shown := ("<  %s  >" % value) if picked else value
+		_text(Vector2(r.position.x, y), shown, UiFont.NORMAL, C_GOLD if picked else C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, pw - 14)
+	_text(Vector2(r.position.x, r.end.y - 9), "Atas/Bawah pilih   Kiri/Kanan ubah   Esc kembali", UiFont.SMALL, C_DIM,
+			HORIZONTAL_ALIGNMENT_CENTER, pw)
 
 
 func _draw_overlay(w: float, h: float) -> void:

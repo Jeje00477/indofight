@@ -20,7 +20,17 @@ const DEFAULTS := [
 
 ## Tombol yang tidak boleh dipakai bertarung karena sudah dipakai menu dan alat uji.
 const RESERVED := [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_BACKSPACE, KEY_F1, KEY_F2, KEY_F3, KEY_F4,
-	KEY_F5, KEY_F6, KEY_F11]
+	KEY_F5, KEY_F6, KEY_F7, KEY_F11]
+
+## Gamepad (tetap, tidak diubah di menu): pemain 1 gamepad pertama, pemain 2 gamepad kedua.
+## Per aksi: tombol JoyButton, atau [sumbu, arah] untuk stik dan pelatuk.
+const PAD := [
+	[JOY_BUTTON_DPAD_LEFT, [JOY_AXIS_LEFT_X, -1.0]], [JOY_BUTTON_DPAD_RIGHT, [JOY_AXIS_LEFT_X, 1.0]],
+	[JOY_BUTTON_DPAD_UP, [JOY_AXIS_LEFT_Y, -1.0]], [JOY_BUTTON_DPAD_DOWN, [JOY_AXIS_LEFT_Y, 1.0]],
+	[JOY_BUTTON_X], [JOY_BUTTON_Y], [JOY_BUTTON_A], [JOY_BUTTON_B],
+	[JOY_BUTTON_LEFT_SHOULDER, [JOY_AXIS_TRIGGER_LEFT, 1.0]], [JOY_BUTTON_RIGHT_SHOULDER],
+	[[JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+]
 
 ## [pemain][aksi] -> physical keycode.
 static var keys: Array = []
@@ -86,3 +96,15 @@ static func _apply() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keys[p][a]
 			InputMap.action_add_event(action, ev)
+			for pad in PAD[a]:
+				if pad is Array:
+					var motion := InputEventJoypadMotion.new()
+					motion.device = p
+					motion.axis = pad[0]
+					motion.axis_value = pad[1]
+					InputMap.action_add_event(action, motion)
+				else:
+					var button := InputEventJoypadButton.new()
+					button.device = p
+					button.button_index = pad
+					InputMap.action_add_event(action, button)
