@@ -170,6 +170,15 @@ Jeje memilih paket pengembangan untuk hari pengumpulan: suara dan musik, splash 
 
 Uji: `game/tests/sim_test.gd` 132 lolos, `game/tests/key_bindings_test.gd` 7 lolos. Ikon lolos `tools/validate_sprite.py`. Musik diperiksa angkanya (tidak pecah, tidak ada bagian sunyi, sambungan ulang mulus) karena tidak bisa didengar saat dibuat; Jeje perlu mendengarkannya.
 
+## 1 Desember 2026, versi 1.2.1
+
+| No | Keputusan | Menutup atau mengubah | Diterapkan di |
+| --- | --- | --- | --- |
+| 33 | Kotak Bekal Boomerang bisa kena dua kali: sekali saat berangkat dan sekali saat kembali (sebelumnya hanya sekali sepanjang perjalanan) | Uji "tidak kena dua kali" | `game/scripts/sim/fight_sim.gd`, `game/tests/sim_test.gd` |
+| 34 | Pose dasar lengan belakang Emak-Emak diarahkan sedikit ke belakang, supaya tangannya tidak tersembunyi di balik badan dan terlihat putus | Pose kuda-kuda keputusan 17 | `game/tools/rig_poses.gd` |
+
+Uji: `game/tests/sim_test.gd` 133 lolos.
+
 ## Hasil 11 November 2026
 
 ### Kredit SpriteCook

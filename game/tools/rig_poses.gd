@@ -33,7 +33,7 @@ extends RefCounted
 
 const STAND := {
 	"emak-emak": {
-		"hip": [0, 0], "torso": 5, "pelvis": 0, "head": 0, "af": [40, 86], "ab": [-16, 22],
+		"hip": [0, 0], "torso": 5, "pelvis": 0, "head": 0, "af": [40, 86], "ab": [-20, -10],
 		"lf": [10, 4], "lb": [-10, -8], "prop": 176, "leg_front": 0, "arm_back": 0, "spin": 0, "lift": [0, 0],
 	},
 	"abang-ojol": {
